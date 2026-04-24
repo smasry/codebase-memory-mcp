@@ -73,18 +73,35 @@ export function GraphTab({ project }: GraphTabProps) {
       fetchOverview(project);
       setHighlightedIds(null);
       setSelectedPath(null);
+      setSelectedNode(null);
+      setCameraTarget(null);
     }
   }, [project, fetchOverview]);
 
   const handleSelectPath = useCallback(
     (path: string, nodeIds: Set<number>) => {
-      if (!filteredData || !path || nodeIds.size === 0) {
+      if (!filteredData || nodeIds.size === 0) {
         setHighlightedIds(null);
         setSelectedPath(null);
+        setSelectedNode(null);
         setCameraTarget(null);
         return;
       }
-      setSelectedPath(path);
+
+      let nextSelectedPath = path || null;
+
+      if (nodeIds.size === 1) {
+        const [nodeId] = nodeIds;
+        const node = filteredData.nodes.find((candidate) => candidate.id === nodeId);
+        setSelectedNode(node ?? null);
+        if (!nextSelectedPath) {
+          nextSelectedPath = node?.file_path ?? null;
+        }
+      } else {
+        setSelectedNode(null);
+      }
+
+      setSelectedPath(nextSelectedPath);
       setHighlightedIds(nodeIds);
       setCameraTarget(computeCameraTarget(filteredData.nodes, nodeIds));
     },
@@ -179,20 +196,11 @@ export function GraphTab({ project }: GraphTabProps) {
     );
   }
 
-  if (!data || !filteredData || filteredData.nodes.length === 0) {
+  if (!data || !filteredData) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <p className="text-white/30 text-sm mb-3">
-            {data && filteredData?.nodes.length === 0
-              ? "All nodes filtered out"
-              : "No nodes in this project"}
-          </p>
-          {data && filteredData?.nodes.length === 0 && (
-            <Button size="sm" onClick={enableAll}>
-              Reset Filters
-            </Button>
-          )}
+          <p className="text-white/30 text-sm">No nodes in this project</p>
         </div>
       </div>
     );
@@ -244,6 +252,21 @@ export function GraphTab({ project }: GraphTabProps) {
             onNodeClick={handleNodeClick}
           />
         </ErrorBoundary>
+
+        {filteredData.nodes.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#06090f]/85 backdrop-blur-sm">
+            <div className="text-center px-6">
+              <p className="text-white/30 text-sm mb-3">
+                {data.nodes.length === 0 ? "No nodes in this project" : "All nodes filtered out"}
+              </p>
+              {data.nodes.length > 0 && (
+                <Button size="sm" onClick={enableAll}>
+                  Reset Filters
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* HUD */}
         <div className="absolute top-4 left-4 text-[11px] text-white/30 pointer-events-none font-mono">

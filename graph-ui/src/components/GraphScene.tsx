@@ -17,7 +17,13 @@ interface CameraTarget {
   lookAt: THREE.Vector3;
 }
 
-function CameraAnimator({ target }: { target: CameraTarget | null }) {
+function CameraAnimator({
+  target,
+  controlsRef,
+}: {
+  target: CameraTarget | null;
+  controlsRef: React.RefObject<OrbitControlsImpl | null>;
+}) {
   const { camera } = useThree();
   const targetRef = useRef<CameraTarget | null>(null);
   const progress = useRef(1);
@@ -37,6 +43,13 @@ function CameraAnimator({ target }: { target: CameraTarget | null }) {
 
     camera.position.lerp(targetRef.current.position, t * 0.08);
     camera.lookAt(targetRef.current.lookAt);
+
+    /* Sync OrbitControls target so it doesn't pull the camera back
+       to its old position after the animation finishes. */
+    if (controlsRef.current) {
+      controlsRef.current.target.lerp(targetRef.current.lookAt, t * 0.08);
+      controlsRef.current.update();
+    }
   });
 
   return null;
@@ -135,7 +148,7 @@ export function GraphScene({
 
       {hovered && <NodeTooltip node={hovered} />}
 
-      <CameraAnimator target={cameraTarget} />
+      <CameraAnimator target={cameraTarget} controlsRef={controlsRef} />
       <IdleAutoRotate controlsRef={controlsRef} />
 
       <EffectComposer>

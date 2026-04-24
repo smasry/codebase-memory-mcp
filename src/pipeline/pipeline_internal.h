@@ -358,6 +358,14 @@ int cbm_pipeline_pass_similarity(cbm_pipeline_ctx_t *ctx);
  * Opt-in: only runs when CBM_SEMANTIC_ENABLED=1. */
 int cbm_pipeline_pass_semantic_edges(cbm_pipeline_ctx_t *ctx);
 
+/* Pre-dump pass: DEPENDS_ON edges between Class nodes.
+ * Aggregates method-level CALLS into class-level dependencies. */
+int cbm_pipeline_pass_class_depends(cbm_pipeline_ctx_t *ctx);
+
+/* Pre-dump pass: Rails-specific DSL extraction (ASSOCIATES, INCLUDES,
+ * EXTENDS, PREPENDS, ENQUEUES, TRIGGERED_BY, DELEGATES_TO, HANDLES). */
+int cbm_pipeline_pass_rails_patterns(cbm_pipeline_ctx_t *ctx);
+
 /* ── Env URL scanner (pass_envscan.c) ────────────────────────────── */
 
 typedef struct {

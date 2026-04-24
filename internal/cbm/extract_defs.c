@@ -1092,6 +1092,18 @@ static const char **extract_base_classes(CBMArena *a, TSNode node, const char *s
     for (const char **f = fields; *f; f++) {
         TSNode super = ts_node_child_by_field_name(node, *f, (uint32_t)strlen(*f));
         if (!ts_node_is_null(super)) {
+            /* Tree-sitter-ruby and a few others wrap the base class name in a
+             * node whose kind matches the field name (e.g., `superclass` field
+             * → `superclass` node containing `< BaseClass`). cbm_node_text on
+             * the wrapper would return "< BaseClass" which the registry can't
+             * resolve. Descend into the first named child to get the actual
+             * constant/identifier. */
+            const char *super_kind = ts_node_type(super);
+            if ((strcmp(super_kind, "superclass") == 0 ||
+                 strcmp(super_kind, "type_inheritance_clause") == 0) &&
+                ts_node_named_child_count(super) > 0) {
+                super = ts_node_named_child(super, 0);
+            }
             const char **r = make_single_base(a, cbm_node_text(a, super, source));
             if (r) {
                 return r;
